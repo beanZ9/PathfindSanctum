@@ -1,5 +1,4 @@
 using ExileCore2;
-using ImGuiNET;
 
 namespace PathfindSanctum;
 
@@ -68,7 +67,8 @@ public class PathfindSanctumPlugin : BaseSettingsPlugin<PathfindSanctumSettings>
         */
 
         // ListBox - saves a click and doesn't obstruct buttons
-        if (ImGui.ListBox(string.Empty, ref Settings.selectedProfileIndex, Settings.ProfileManager.ProfileNames, Settings.ProfileManager.ProfileNames.Length)) {
+        // Label must not be empty: Dear ImGui 1.91+ (Hexa.NET.ImGui) asserts on an empty ID at window root and would crash
+        if (ImGui.ListBox("##ProfileSelection", ref Settings.selectedProfileIndex, Settings.ProfileManager.ProfileNames, Settings.ProfileManager.ProfileNames.Length)) {
             Settings.ProfileManager.LoadSelectedProfile();
         }
 
@@ -133,7 +133,7 @@ public class PathfindSanctumPlugin : BaseSettingsPlugin<PathfindSanctumSettings>
                 ImGui.OpenPopup("Confirm save");
                 if (ImGui.BeginPopupModal("Confirm save", ref showSaveDialog, ImGuiWindowFlags.AlwaysAutoResize)) {
 
-                    ImGui.TextWrapped($"Save your currently configured custom weights to profile '{Settings.CurrentProfile}'?\n ");
+                    ImGui.TextWrapped($"Save your currently configured custom weights to profile '{EscapeFormat(Settings.CurrentProfile)}'?\n ");
                     ImGui.SetCursorPosX((ImGui.GetContentRegionAvail().X - (buttonWidth * 2) + 10) * 0.5f);
                     if (ImGui.Button("Yes", new System.Numerics.Vector2(buttonWidth, 0))) {
                         Settings.ProfileManager.SaveProfileAs(Settings.CurrentProfile);
@@ -211,7 +211,7 @@ public class PathfindSanctumPlugin : BaseSettingsPlugin<PathfindSanctumSettings>
             ImGui.OpenPopup("Confirm reset");
             if (ImGui.BeginPopupModal("Confirm reset", ref showResetDialog, ImGuiWindowFlags.AlwaysAutoResize)) {
 
-                ImGui.TextWrapped($"Are you sure you want to reset the profile '{Settings.CurrentProfile}' to default values?\n ");
+                ImGui.TextWrapped($"Are you sure you want to reset the profile '{EscapeFormat(Settings.CurrentProfile)}' to default values?\n ");
                 ImGui.SetCursorPosX((ImGui.GetContentRegionAvail().X - ((buttonWidth * 2) + 10)) * 0.5f);
                 if (ImGui.Button("Yes", new System.Numerics.Vector2(buttonWidth, 0))) {
                     Settings.ProfileManager.ResetCurrentProfileToDefault();
@@ -249,7 +249,7 @@ public class PathfindSanctumPlugin : BaseSettingsPlugin<PathfindSanctumSettings>
             } else {
                 ImGui.OpenPopup("Confirm deletion");
                 if (ImGui.BeginPopupModal("Confirm deletion", ref showDeleteDialog, ImGuiWindowFlags.AlwaysAutoResize)) {
-                    ImGui.TextWrapped($"Are you sure you want to delete the profile '{Settings.CurrentProfile}'?\n ");
+                    ImGui.TextWrapped($"Are you sure you want to delete the profile '{EscapeFormat(Settings.CurrentProfile)}'?\n ");
                     ImGui.SetCursorPosX((ImGui.GetContentRegionAvail().X - (buttonWidth * 2) + 10) * 0.5f);
                     if (ImGui.Button("Yes", new System.Numerics.Vector2(buttonWidth, 0))) {
                         Settings.ProfileManager.DeleteCurrentProfile();
@@ -266,6 +266,10 @@ public class PathfindSanctumPlugin : BaseSettingsPlugin<PathfindSanctumSettings>
             }
         }
     }
+
+    // ImGui text functions treat their argument as a printf format string;
+    // need to escape '%' in user-provided text
+    private static string EscapeFormat(string text) => text?.Replace("%", "%%");
 
     private void UpdateAndRenderPath()
     {
